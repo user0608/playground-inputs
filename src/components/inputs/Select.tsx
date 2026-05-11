@@ -5,11 +5,7 @@ import { FiChevronDown } from "react-icons/fi";
 import classNames from "classnames";
 import { FieldLayout } from "./FieldLayout";
 import { fieldClassName } from "./fieldClassName";
-
-type SelectOption = {
-  label: string;
-  value: string;
-};
+import type { SelectOption } from "./SelectOption";
 
 type SelectProps<TFormValues extends FieldValues> = {
   form: UseFormReturn<TFormValues>;

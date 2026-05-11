@@ -3,16 +3,12 @@ import type { FieldValues, Path, UseFormReturn } from "react-hook-form";
 import { useWatch } from "react-hook-form";
 import { SearchSelect } from "./SearchSelect";
 import { toStringArray } from "../../utils/toStringArray";
-
-type SearchSelectOption = {
-  label: string;
-  value: string;
-};
+import type { SelectOption } from "./SelectOption";
 
 type AsyncSearchSelectProps<TFormValues extends FieldValues> = {
   form: UseFormReturn<TFormValues>;
   name: Path<TFormValues>;
-  loadOptions: () => Promise<SearchSelectOption[]>;
+  loadOptions: () => Promise<SelectOption[]>;
   label?: string;
   info?: string;
   required?: boolean;
@@ -47,7 +43,7 @@ export const AsyncSearchSelect = <TFormValues extends FieldValues>({
     name,
   });
 
-  const [options, setOptions] = useState<SearchSelectOption[]>([]);
+  const [options, setOptions] = useState<SelectOption[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string>();
   const [isPending, startTransition] = useTransition();

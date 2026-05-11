@@ -17,16 +17,14 @@ import {
 import classNames from "classnames";
 import { FieldLayout } from "./FieldLayout";
 import { toStringArray } from "../../utils/toStringArray";
+import type { SelectOption } from "./SelectOption";
 
-type SearchTableSelectOption = {
-  label: string;
-  value: string;
-};
-
-type SearchTableSelectProps<TFormValues extends FieldValues> = {
+type SearchTableSelectProps<TFormValues extends FieldValues, TOption extends SelectOption = SelectOption> = {
   form: UseFormReturn<TFormValues>;
   name: Path<TFormValues>;
-  options: SearchTableSelectOption[];
+  options: TOption[];
+  columns?: ColumnDef<TOption, unknown>[];
+  searchKeys?: readonly string[];
   label?: string;
   info?: string;
   required?: boolean;
@@ -38,10 +36,14 @@ type SearchTableSelectProps<TFormValues extends FieldValues> = {
   onRefresh?: () => Promise<void> | void;
 };
 
-export const SearchTableSelect = <TFormValues extends FieldValues>({
+const defaultSearchKeys = ["label"] as const;
+
+export const SearchTableSelect = <TFormValues extends FieldValues, TOption extends SelectOption = SelectOption>({
   form,
   name,
   options,
+  columns: extraColumns,
+  searchKeys = defaultSearchKeys,
   label,
   info,
   required,
@@ -51,7 +53,7 @@ export const SearchTableSelect = <TFormValues extends FieldValues>({
   pageSize = 5,
   onChange,
   onRefresh,
-}: SearchTableSelectProps<TFormValues>) => {
+}: SearchTableSelectProps<TFormValues, TOption>) => {
   const controller = useController({
     name,
     control: form.control,
@@ -120,37 +122,38 @@ export const SearchTableSelect = <TFormValues extends FieldValues>({
     controller.field.onBlur();
   };
 
-  const columns = useMemo<ColumnDef<SearchTableSelectOption>[]>(
-    () => [
-      {
-        id: "selected",
-        header: "",
-        cell: ({ row }) => {
-          const selected = selectedValues.includes(row.original.value);
+  const columns = useMemo<ColumnDef<TOption, unknown>[]>(() => {
+    const selectedColumn: ColumnDef<TOption, unknown> = {
+      id: "selected",
+      header: "",
+      cell: ({ row }) => {
+        const selected = selectedValues.includes(row.original.value);
 
-          return (
-            <input
-              type={multiple ? "checkbox" : "radio"}
-              checked={selected}
-              disabled={readOnly}
-              readOnly
-              tabIndex={-1}
-              className="h-4 w-4 accent-slate-900"
-            />
-          );
-        },
-        size: 40,
-        enableGlobalFilter: false,
+        return (
+          <input
+            type={multiple ? "checkbox" : "radio"}
+            checked={selected}
+            disabled={readOnly}
+            readOnly
+            tabIndex={-1}
+            className="h-4 w-4 accent-slate-900"
+          />
+        );
       },
-      {
-        accessorKey: "label",
-        header: "",
-        cell: ({ row }) => <span className="block truncate">{row.original.label}</span>,
-      },
-    ],
-    [multiple, readOnly, selectedValues],
-  );
+      size: 40,
+      enableGlobalFilter: false,
+    };
 
+    const labelColumn: ColumnDef<TOption, unknown> = {
+      accessorKey: "label",
+      header: "",
+      cell: ({ row }) => <span className="block truncate">{row.original.label}</span>,
+    };
+
+    return [selectedColumn, labelColumn, ...(extraColumns ?? [])];
+  }, [extraColumns, multiple, readOnly, selectedValues]);
+
+  // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data: options,
     columns,
@@ -174,7 +177,11 @@ export const SearchTableSelect = <TFormValues extends FieldValues>({
 
       if (!query) return true;
 
-      return row.original.label.toLowerCase().includes(query);
+      return searchKeys.some((key) => {
+        const value = (row.original as Record<string, unknown>)[key];
+        if (value == null) return false;
+        return String(value).toLowerCase().includes(query);
+      });
     },
   });
 
@@ -183,6 +190,7 @@ export const SearchTableSelect = <TFormValues extends FieldValues>({
   const emptyRowsCount = Math.max(0, pageSize - rows.length);
   const currentPage = table.getState().pagination.pageIndex + 1;
   const totalPages = Math.max(1, table.getPageCount());
+  const columnCount = table.getAllLeafColumns().length;
 
   return (
     <FieldLayout
@@ -300,23 +308,41 @@ export const SearchTableSelect = <TFormValues extends FieldValues>({
 
                 {Array.from({ length: emptyRowsCount }).map((_, index) => (
                   <tr key={`empty-${index}`} className="h-10 border-b border-slate-100 last:border-b-0">
-                    <td className="w-10 px-3 py-2 align-middle">&nbsp;</td>
-                    <td className="px-3 py-2 align-middle">&nbsp;</td>
+                    {Array.from({ length: columnCount }).map((__, cellIndex) => (
+                      <td
+                        key={cellIndex}
+                        className={classNames(
+                          "px-3 py-2 align-middle",
+                          cellIndex === 0 && "w-10",
+                        )}
+                      >
+                        &nbsp;
+                      </td>
+                    ))}
                   </tr>
                 ))}
               </>
             ) : (
               <>
                 <tr className="h-10 border-b border-slate-100">
-                  <td colSpan={2} className="px-3 py-3 text-sm text-slate-500">
+                  <td colSpan={columnCount} className="px-3 py-3 text-sm text-slate-500">
                     {emptyMessage}
                   </td>
                 </tr>
 
                 {Array.from({ length: Math.max(0, pageSize - 1) }).map((_, index) => (
                   <tr key={`empty-${index}`} className="h-10 border-b border-slate-100 last:border-b-0">
-                    <td className="w-10 px-3 py-2 align-middle">&nbsp;</td>
-                    <td className="px-3 py-2 align-middle">&nbsp;</td>
+                    {Array.from({ length: columnCount }).map((__, cellIndex) => (
+                      <td
+                        key={cellIndex}
+                        className={classNames(
+                          "px-3 py-2 align-middle",
+                          cellIndex === 0 && "w-10",
+                        )}
+                      >
+                        &nbsp;
+                      </td>
+                    ))}
                   </tr>
                 ))}
               </>

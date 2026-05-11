@@ -7,16 +7,12 @@ import classNames from "classnames";
 import { FieldLayout } from "./FieldLayout";
 import { fieldClassName } from "./fieldClassName";
 import { toStringArray } from "../../utils/toStringArray";
-
-type SearchSelectOption = {
-  label: string;
-  value: string;
-};
+import type { SelectOption } from "./SelectOption";
 
 type SearchSelectProps<TFormValues extends FieldValues> = {
   form: UseFormReturn<TFormValues>;
   name: Path<TFormValues>;
-  options: SearchSelectOption[];
+  options: SelectOption[];
   label?: string;
   info?: string;
   required?: boolean;
@@ -312,12 +308,11 @@ export const SearchSelect = <TFormValues extends FieldValues>({
                     key={option.value}
                     className="inline-flex max-w-full items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-700"
                   >
-                    <span className="truncate">{option.label}</span>
+                     <span className="truncate">{option.label}</span>
 
-                    {!readOnly && (
-                      <span
-                        role="button"
-                        tabIndex={-1}
+                     {!readOnly && (
+                      <button
+                        type="button"
                         onClick={(event) => {
                           event.stopPropagation();
                           removeValue(option.value);
@@ -325,11 +320,11 @@ export const SearchSelect = <TFormValues extends FieldValues>({
                         className="rounded text-slate-400 hover:text-slate-700"
                       >
                         <FiX size={12} />
-                      </span>
-                    )}
-                  </span>
-                ) : (
-                  <span key={option.value} className="truncate">
+                      </button>
+                     )}
+                   </span>
+                 ) : (
+                   <span key={option.value} className="truncate">
                     {option.label}
                   </span>
                 ),
@@ -339,11 +334,10 @@ export const SearchSelect = <TFormValues extends FieldValues>({
             )}
           </span>
 
-          <span className="flex items-center gap-1">
-            {selectedOptions.length > 0 && !readOnly && (
-              <span
-                role="button"
-                tabIndex={-1}
+           <span className="flex items-center gap-1">
+             {selectedOptions.length > 0 && !readOnly && (
+              <button
+                type="button"
                 onClick={(event) => {
                   event.stopPropagation();
                   clearValue();
@@ -351,8 +345,8 @@ export const SearchSelect = <TFormValues extends FieldValues>({
                 className="rounded p-0.5 text-slate-400 hover:text-slate-700"
               >
                 <FiX size={14} />
-              </span>
-            )}
+              </button>
+             )}
 
             <FiChevronDown
               size={small ? 16 : 18}
