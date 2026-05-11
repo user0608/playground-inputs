@@ -5,7 +5,7 @@ import classNames from "classnames";
 import { FieldLayout } from "./FieldLayout";
 import { fieldClassName } from "./fieldClassName";
 
-type BooleanSelectProps<TFormValues extends FieldValues> = {
+type YesNoSelectProps<TFormValues extends FieldValues> = {
   form: UseFormReturn<TFormValues>;
   name: Path<TFormValues>;
   label?: string;
@@ -20,7 +20,7 @@ type BooleanSelectProps<TFormValues extends FieldValues> = {
   noLabel?: string;
 };
 
-export const BooleanSelect = <TFormValues extends FieldValues>({
+export const YesNoSelect = <TFormValues extends FieldValues>({
   form,
   name,
   label,
@@ -33,7 +33,7 @@ export const BooleanSelect = <TFormValues extends FieldValues>({
   onRefresh,
   yesLabel = "Sí",
   noLabel = "No",
-}: BooleanSelectProps<TFormValues>) => {
+}: YesNoSelectProps<TFormValues>) => {
   const controller = useController({
     name,
     control: form.control,

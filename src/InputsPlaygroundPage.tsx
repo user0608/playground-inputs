@@ -11,7 +11,7 @@ import { CardSelect } from "./components/inputs/CardSelect";
 import { AsyncCardSelect } from "./components/inputs/AsyncCardSelect";
 import { AsyncSearchTableSelect } from "./components/inputs/AsyncSearchTableSelect";
 import { BooleanCheckbox } from "./components/inputs/BooleanCheckbox";
-import { BooleanSelect } from "./components/inputs/BooleanSelect";
+import { YesNoSelect } from "./components/inputs/YesNoSelect";
 import type { SelectOption } from "./components/inputs/SelectOption";
 
 type Customer = SelectOption<{
@@ -69,7 +69,7 @@ const customers: Customer[] = [
   { value: "12", label: "Altura Mining", ruc: "20666123456", city: "Cajamarca", status: "Inactivo" },
 ];
 
-export const PlaygroundPage = () => {
+export const InputsPlaygroundPage = () => {
   const form = useForm<FormValues>({
     defaultValues: {
       username: "",
@@ -197,7 +197,7 @@ export const PlaygroundPage = () => {
                 <h3 className="text-sm font-semibold text-slate-900">Boolean</h3>
 
                 <BooleanCheckbox form={form} name="checkboxFlag" label="Checkbox boolean" />
-                <BooleanSelect form={form} name="yesNoFlag" label="Select Sí/No" placeholder="Selecciona" />
+                <YesNoSelect form={form} name="yesNoFlag" label="Select Sí/No" placeholder="Selecciona" />
               </div>
             </section>
 
