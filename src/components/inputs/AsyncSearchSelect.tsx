@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback } from "react";
 import type { FieldValues, Path, UseFormReturn } from "react-hook-form";
 import { useWatch } from "react-hook-form";
 import { SearchSelect } from "./SearchSelect";
 import { toStringArray } from "../../utils/toStringArray";
 import type { SelectOption } from "./SelectOption";
+import { useAsyncOptions } from "./useAsyncOptions";
 
 type AsyncSearchSelectProps<TFormValues extends FieldValues> = {
   form: UseFormReturn<TFormValues>;
@@ -43,37 +44,16 @@ export const AsyncSearchSelect = <TFormValues extends FieldValues>({
     name,
   });
 
-  const [options, setOptions] = useState<SelectOption[]>([]);
-  const [loaded, setLoaded] = useState(false);
-  const [error, setError] = useState<string>();
-  const [isPending, startTransition] = useTransition();
-
   const selectedValues = multiple ? toStringArray(value) : value ? [String(value)] : [];
 
   const hasInitialValue = selectedValues.length > 0;
 
-  const refresh = useCallback(() => {
-    startTransition(async () => {
-      setError(undefined);
-
-      try {
-        const nextOptions = await loadOptions();
-
-        setOptions(nextOptions);
-        setLoaded(true);
-      } catch {
-        setError("No se pudieron cargar las opciones");
-      }
-    });
-  }, [loadOptions]);
-
-  useEffect(() => {
-    if (!hasInitialValue || loaded || isPending) return;
-
-    queueMicrotask(() => {
-      refresh();
-    });
-  }, [hasInitialValue, loaded, isPending, refresh]);
+  const { options, loaded, error, isPending, refresh } = useAsyncOptions<SelectOption>({
+    loadOptions,
+    loadOnMount: false,
+    loadOnInitialValue: true,
+    hasInitialValue,
+  });
 
   const handleOpen = useCallback(() => {
     if (loaded || isPending) return;
