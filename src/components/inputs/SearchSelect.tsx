@@ -23,6 +23,7 @@ type SearchSelectProps<TFormValues extends FieldValues> = {
   emptyMessage?: string;
   readOnly?: boolean;
   small?: boolean;
+  maxChips?: number;
   onChange?: (value: string | string[]) => void;
   onRefresh?: () => Promise<void> | void;
   loading?: boolean;
@@ -39,6 +40,8 @@ type DropdownPosition = {
 };
 
 const SEARCH_HEIGHT = 49;
+const OPTION_ROW_HEIGHT = 40;
+const OPTION_OVERSCAN = 6;
 
 export const SearchSelect = <TFormValues extends FieldValues>({
   form,
@@ -54,6 +57,7 @@ export const SearchSelect = <TFormValues extends FieldValues>({
   emptyMessage = "No hay resultados",
   readOnly,
   small,
+  maxChips = 3,
   onChange,
   onRefresh,
   onOpen,
@@ -72,14 +76,29 @@ export const SearchSelect = <TFormValues extends FieldValues>({
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [dropdownPosition, setDropdownPosition] = useState<DropdownPosition>();
+  const [optionsScrollTop, setOptionsScrollTop] = useState(0);
+  const optionsListRef = useRef<HTMLDivElement>(null);
 
-  const selectedValues = multiple
-    ? toStringArray(controller.field.value)
-    : controller.field.value
-      ? [String(controller.field.value)]
-      : [];
+  const selectedValues = useMemo(() => {
+    if (multiple) return toStringArray(controller.field.value);
 
-  const selectedOptions = options.filter((option) => selectedValues.includes(option.value));
+    return controller.field.value ? [String(controller.field.value)] : [];
+  }, [controller.field.value, multiple]);
+
+  const optionByValue = useMemo(() => {
+    const map = new Map<string, SelectOption>();
+    for (const option of options) map.set(option.value, option);
+    return map;
+  }, [options]);
+
+  const selectedOptions = useMemo(() => {
+    const result: SelectOption[] = [];
+    for (const value of selectedValues) {
+      const option = optionByValue.get(value);
+      if (option) result.push(option);
+    }
+    return result;
+  }, [optionByValue, selectedValues]);
 
   const filteredOptions = useMemo(() => {
     const value = search.trim().toLowerCase();
@@ -88,6 +107,16 @@ export const SearchSelect = <TFormValues extends FieldValues>({
 
     return options.filter((option) => option.label.toLowerCase().includes(value));
   }, [options, search]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    // Reset scroll position when opening or changing search.
+    optionsListRef.current?.scrollTo({ top: 0 });
+    queueMicrotask(() => {
+      setOptionsScrollTop(optionsListRef.current?.scrollTop ?? 0);
+    });
+  }, [open, search]);
 
   const updateValue = (value: string | string[]) => {
     controller.field.onChange(value);
@@ -216,40 +245,60 @@ export const SearchSelect = <TFormValues extends FieldValues>({
 
   const optionsList = (
     <div
+      ref={optionsListRef}
       className="overflow-auto py-1"
       style={{
         maxHeight: Math.max(72, (dropdownPosition?.maxHeight ?? 288) - SEARCH_HEIGHT),
       }}
+      onScroll={(event) => {
+        setOptionsScrollTop((event.currentTarget as HTMLDivElement).scrollTop);
+      }}
     >
-      {filteredOptions.length ? (
-        filteredOptions.map((option) => {
-          const selected = selectedValues.includes(option.value);
+      {filteredOptions.length ? (() => {
+        const listHeight = Math.max(72, (dropdownPosition?.maxHeight ?? 288) - SEARCH_HEIGHT);
+        const visibleCount = Math.max(1, Math.ceil(listHeight / OPTION_ROW_HEIGHT));
+        const start = Math.max(0, Math.floor(optionsScrollTop / OPTION_ROW_HEIGHT) - OPTION_OVERSCAN);
+        const end = Math.min(filteredOptions.length, start + visibleCount + OPTION_OVERSCAN * 2);
+        const topSpacer = start * OPTION_ROW_HEIGHT;
+        const bottomSpacer = Math.max(0, (filteredOptions.length - end) * OPTION_ROW_HEIGHT);
+        const slice = filteredOptions.slice(start, end);
 
-          return (
-            <button
-              key={option.value}
-              type="button"
-              onClick={() => selectValue(option.value)}
-              className={classNames(
-                "flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-slate-50",
-                selected ? "text-slate-900" : "text-slate-700",
-              )}
-            >
-              <span
-                className={classNames(
-                  "flex h-4 w-4 items-center justify-center border",
-                  multiple ? "rounded" : "rounded-full",
-                  selected ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 bg-white",
-                )}
-              >
-                {selected && <FiCheck size={12} />}
-              </span>
+        return (
+          <>
+            {topSpacer > 0 && <div style={{ height: topSpacer }} />}
 
-              <span className="truncate">{option.label}</span>
-            </button>
-          );
-        })
-      ) : (
+            {slice.map((option) => {
+              const selected = selectedValues.includes(option.value);
+
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => selectValue(option.value)}
+                  className={classNames(
+                    "flex h-10 w-full items-center gap-2 px-3 text-left text-sm hover:bg-slate-50",
+                    selected ? "text-slate-900" : "text-slate-700",
+                  )}
+                >
+                  <span
+                    className={classNames(
+                      "flex h-4 w-4 items-center justify-center border",
+                      multiple ? "rounded" : "rounded-full",
+                      selected ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 bg-white",
+                    )}
+                  >
+                    {selected && <FiCheck size={12} />}
+                  </span>
+
+                  <span className="truncate">{option.label}</span>
+                </button>
+              );
+            })}
+
+            {bottomSpacer > 0 && <div style={{ height: bottomSpacer }} />}
+          </>
+        );
+      })() : (
         <div className="px-3 py-2 text-sm text-slate-500">{emptyMessage}</div>
       )}
     </div>
@@ -302,32 +351,38 @@ export const SearchSelect = <TFormValues extends FieldValues>({
         >
           <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
             {selectedOptions.length ? (
-              selectedOptions.map((option) =>
-                multiple ? (
-                  <span
-                    key={option.value}
-                    className="inline-flex max-w-full items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-700"
-                  >
-                     <span className="truncate">{option.label}</span>
+              multiple ? (
+                <>
+                  {selectedOptions.slice(0, Math.max(0, maxChips)).map((option) => (
+                    <span
+                      key={option.value}
+                      className="inline-flex max-w-full items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-700"
+                    >
+                      <span className="truncate">{option.label}</span>
 
-                     {!readOnly && (
-                      <button
-                        type="button"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          removeValue(option.value);
-                        }}
-                        className="rounded text-slate-400 hover:text-slate-700"
-                      >
-                        <FiX size={12} />
-                      </button>
-                     )}
-                   </span>
-                 ) : (
-                   <span key={option.value} className="truncate">
-                    {option.label}
-                  </span>
-                ),
+                      {!readOnly && (
+                        <button
+                          type="button"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            removeValue(option.value);
+                          }}
+                          className="rounded text-slate-400 hover:text-slate-700"
+                        >
+                          <FiX size={12} />
+                        </button>
+                      )}
+                    </span>
+                  ))}
+
+                  {selectedOptions.length > maxChips && (
+                    <span className="inline-flex items-center rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-500">
+                      +{selectedOptions.length - maxChips}
+                    </span>
+                  )}
+                </>
+              ) : (
+                <span className="truncate">{selectedOptions[0]?.label}</span>
               )
             ) : (
               <span className="text-slate-400">{placeholder}</span>

@@ -14,6 +14,7 @@ type CardSelectProps<TFormValues extends FieldValues, TOption extends SelectOpti
   required?: boolean;
   multiple?: boolean;
   readOnly?: boolean;
+  loading?: boolean;
   onChange?: (value: string | string[]) => void;
   onRefresh?: () => Promise<void> | void;
   className?: string;
@@ -28,6 +29,7 @@ export const CardSelect = <TFormValues extends FieldValues, TOption extends Sele
   required,
   multiple = false,
   readOnly,
+  loading = false,
   onChange,
   onRefresh,
   className,
@@ -52,7 +54,7 @@ export const CardSelect = <TFormValues extends FieldValues, TOption extends Sele
   };
 
   const toggleValue = (value: string) => {
-    if (readOnly) return;
+    if (readOnly || loading) return;
 
     if (!multiple) {
       // Same click deselects.
@@ -77,6 +79,7 @@ export const CardSelect = <TFormValues extends FieldValues, TOption extends Sele
       required={required}
       onRefresh={onRefresh}
       error={error?.message ? String(error.message) : undefined}
+      loading={loading}
     >
       <div
         role={multiple ? "group" : "radiogroup"}
@@ -90,7 +93,7 @@ export const CardSelect = <TFormValues extends FieldValues, TOption extends Sele
             <button
               key={option.value}
               type="button"
-              disabled={readOnly}
+              disabled={readOnly || loading}
               onClick={() => toggleValue(option.value)}
               className={classNames(
                 "inline-flex items-center rounded-lg border px-3 py-2 text-sm transition",

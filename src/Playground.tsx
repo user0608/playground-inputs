@@ -8,6 +8,10 @@ import { SearchSelect } from "./components/inputs/SearchSelect";
 import { AsyncSearchSelect } from "./components/inputs/AsyncSearchSelect";
 import { SearchTableSelect } from "./components/inputs/SearchTableSelect";
 import { CardSelect } from "./components/inputs/CardSelect";
+import { AsyncCardSelect } from "./components/inputs/AsyncCardSelect";
+import { AsyncSearchTableSelect } from "./components/inputs/AsyncSearchTableSelect";
+import { BooleanCheckbox } from "./components/inputs/BooleanCheckbox";
+import { BooleanSelect } from "./components/inputs/BooleanSelect";
 import type { SelectOption } from "./components/inputs/SelectOption";
 
 type Customer = SelectOption<{
@@ -26,6 +30,10 @@ type FormValues = {
   countries: string[];
   cardCountry: string;
   cardCountries: string[];
+  asyncCardCountry: string;
+  asyncCardCountries: string[];
+  randomOption: string;
+  randomOptions: string[];
 
   asyncCountry: string;
   asyncCountries: string[];
@@ -33,6 +41,11 @@ type FormValues = {
   customer: string;
   customers: string[];
   readonlyCustomer: string;
+  asyncCustomer: string;
+  asyncCustomers: string[];
+
+  checkboxFlag: boolean;
+  yesNoFlag: boolean;
 };
 
 const countries: SelectOption[] = [
@@ -68,6 +81,10 @@ export const PlaygroundPage = () => {
       countries: [],
       cardCountry: "",
       cardCountries: [],
+      asyncCardCountry: "",
+      asyncCardCountries: [],
+      randomOption: "",
+      randomOptions: [],
 
       asyncCountry: "",
       asyncCountries: [],
@@ -75,6 +92,11 @@ export const PlaygroundPage = () => {
       customer: "",
       customers: [],
       readonlyCustomer: "1",
+      asyncCustomer: "",
+      asyncCustomers: [],
+
+      checkboxFlag: false,
+      yesNoFlag: false,
     },
   });
 
@@ -106,6 +128,23 @@ export const PlaygroundPage = () => {
     ],
     [],
   );
+
+  const randomOptions1000 = useMemo<SelectOption[]>(() => {
+    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+    const makeToken = () =>
+      Array.from({ length: 6 })
+        .map(() => alphabet[Math.floor(Math.random() * alphabet.length)])
+        .join("");
+
+    return Array.from({ length: 10000 }).map((_, index) => {
+      const token = makeToken();
+      return {
+        label: `Opción ${index + 1} (${token})`,
+        value: token,
+      };
+    });
+  }, []);
 
   return (
     <main className="min-h-screen bg-slate-50 p-8">
@@ -153,6 +192,13 @@ export const PlaygroundPage = () => {
 
               <Input form={form} name="readonly" label="Read only" readOnly />
               <Input form={form} name="small" label="Small" placeholder="Input pequeño" small />
+
+              <div className="grid gap-5 pt-2">
+                <h3 className="text-sm font-semibold text-slate-900">Boolean</h3>
+
+                <BooleanCheckbox form={form} name="checkboxFlag" label="Checkbox boolean" />
+                <BooleanSelect form={form} name="yesNoFlag" label="Select Sí/No" placeholder="Selecciona" />
+              </div>
             </section>
 
             <section className="grid gap-5">
@@ -175,6 +221,23 @@ export const PlaygroundPage = () => {
                 options={countries}
               />
 
+              <SearchSelect
+                form={form}
+                name="randomOption"
+                label="Opciones aleatorias"
+                placeholder="Selecciona una opción"
+                options={randomOptions1000}
+              />
+
+              <SearchSelect
+                form={form}
+                name="randomOptions"
+                label="Opciones aleatorias (multiple)"
+                multiple
+                placeholder="Selecciona opciones"
+                options={randomOptions1000}
+              />
+
               <CardSelect
                 form={form}
                 name="cardCountry"
@@ -190,6 +253,27 @@ export const PlaygroundPage = () => {
                 info="Modo múltiple para filtros."
                 multiple
                 options={countries}
+              />
+
+              <AsyncCardSelect
+                form={form}
+                name="asyncCardCountry"
+                label="País (cards async)"
+                loadOptions={async () => {
+                  await new Promise((resolve) => setTimeout(resolve, 600));
+                  return countries;
+                }}
+              />
+
+              <AsyncCardSelect
+                form={form}
+                name="asyncCardCountries"
+                label="Países (cards async)"
+                multiple
+                loadOptions={async () => {
+                  await new Promise((resolve) => setTimeout(resolve, 600));
+                  return countries;
+                }}
               />
 
               <AsyncSearchSelect
@@ -255,6 +339,33 @@ export const PlaygroundPage = () => {
                 columns={customerColumns}
                 searchKeys={["label", "ruc", "city", "status"]}
                 readOnly
+              />
+
+              <AsyncSearchTableSelect
+                form={form}
+                name="asyncCustomer"
+                label="Cliente (table async)"
+                info="Opciones cargadas async."
+                loadOptions={async () => {
+                  await new Promise((resolve) => setTimeout(resolve, 700));
+                  return customers;
+                }}
+                columns={customerColumns}
+                searchKeys={["label", "ruc", "city", "status"]}
+              />
+
+              <AsyncSearchTableSelect
+                form={form}
+                name="asyncCustomers"
+                label="Clientes (table async)"
+                multiple
+                info="Opciones cargadas async (multiple)."
+                loadOptions={async () => {
+                  await new Promise((resolve) => setTimeout(resolve, 700));
+                  return customers;
+                }}
+                columns={customerColumns}
+                searchKeys={["label", "ruc", "city", "status"]}
               />
             </section>
           </div>

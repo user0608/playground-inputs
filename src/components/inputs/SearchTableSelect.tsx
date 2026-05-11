@@ -31,6 +31,7 @@ type SearchTableSelectProps<TFormValues extends FieldValues, TOption extends Sel
   multiple?: boolean;
   emptyMessage?: string;
   readOnly?: boolean;
+  loading?: boolean;
   pageSize?: number;
   onChange?: (value: string | string[]) => void;
   onRefresh?: () => Promise<void> | void;
@@ -50,6 +51,7 @@ export const SearchTableSelect = <TFormValues extends FieldValues, TOption exten
   multiple = false,
   emptyMessage = "No hay resultados",
   readOnly,
+  loading = false,
   pageSize = 5,
   onChange,
   onRefresh,
@@ -86,7 +88,7 @@ export const SearchTableSelect = <TFormValues extends FieldValues, TOption exten
   };
 
   const selectValue = (value: string) => {
-    if (readOnly) return;
+    if (readOnly || loading) return;
 
     if (!multiple) {
       updateValue(value);
@@ -103,7 +105,7 @@ export const SearchTableSelect = <TFormValues extends FieldValues, TOption exten
   };
 
   const removeValue = (value: string) => {
-    if (readOnly) return;
+    if (readOnly || loading) return;
 
     if (!multiple) {
       updateValue("");
@@ -116,7 +118,7 @@ export const SearchTableSelect = <TFormValues extends FieldValues, TOption exten
   };
 
   const clearValue = () => {
-    if (readOnly) return;
+    if (readOnly || loading) return;
 
     updateValue(multiple ? [] : "");
     controller.field.onBlur();
@@ -194,13 +196,14 @@ export const SearchTableSelect = <TFormValues extends FieldValues, TOption exten
 
   return (
     <FieldLayout
-      id={id}
-      label={label}
-      info={info}
-      required={required}
-      onRefresh={onRefresh}
-      error={error?.message ? String(error.message) : undefined}
-    >
+        id={id}
+        label={label}
+        info={info}
+        required={required}
+        onRefresh={onRefresh}
+        error={error?.message ? String(error.message) : undefined}
+        loading={loading}
+      >
       <div
         className={classNames(
           "overflow-hidden rounded-md border bg-white shadow-sm",
@@ -215,8 +218,8 @@ export const SearchTableSelect = <TFormValues extends FieldValues, TOption exten
             id={`${id}-search`}
             type="text"
             value={globalFilter}
-            disabled={readOnly}
-            placeholder="Buscar..."
+            disabled={readOnly || loading}
+            placeholder={loading ? "Cargando..." : "Buscar..."}
             onBlur={() => controller.field.onBlur()}
             onChange={(event) => table.setGlobalFilter(event.target.value)}
             className="h-8 w-full bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400 disabled:cursor-not-allowed"
@@ -263,7 +266,7 @@ export const SearchTableSelect = <TFormValues extends FieldValues, TOption exten
             )}
           </div>
 
-          {selectedOptions.length > 0 && !readOnly && (
+          {selectedOptions.length > 0 && !readOnly && !loading && (
             <button
               type="button"
               onClick={clearValue}
@@ -287,7 +290,7 @@ export const SearchTableSelect = <TFormValues extends FieldValues, TOption exten
                       onClick={() => selectValue(row.original.value)}
                       className={classNames(
                         "h-10 border-b border-slate-100 last:border-b-0",
-                        readOnly ? "cursor-default" : "cursor-pointer hover:bg-slate-50",
+                        readOnly || loading ? "cursor-default" : "cursor-pointer hover:bg-slate-50",
                         selected && "bg-slate-50",
                       )}
                     >
@@ -326,7 +329,7 @@ export const SearchTableSelect = <TFormValues extends FieldValues, TOption exten
               <>
                 <tr className="h-10 border-b border-slate-100">
                   <td colSpan={columnCount} className="px-3 py-3 text-sm text-slate-500">
-                    {emptyMessage}
+                    {loading ? "Cargando..." : emptyMessage}
                   </td>
                 </tr>
 
@@ -359,7 +362,7 @@ export const SearchTableSelect = <TFormValues extends FieldValues, TOption exten
           <div className="flex items-center gap-2">
             <button
               type="button"
-              disabled={readOnly || !table.getCanPreviousPage()}
+              disabled={readOnly || loading || !table.getCanPreviousPage()}
               onClick={() => table.previousPage()}
               className="rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -372,7 +375,7 @@ export const SearchTableSelect = <TFormValues extends FieldValues, TOption exten
 
             <button
               type="button"
-              disabled={readOnly || !table.getCanNextPage()}
+              disabled={readOnly || loading || !table.getCanNextPage()}
               onClick={() => table.nextPage()}
               className="rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
