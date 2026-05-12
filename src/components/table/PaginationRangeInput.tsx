@@ -171,7 +171,7 @@ export const PaginationRangeInput: React.FC<Props> = ({ pageData, maxItemsRange,
       <div className="flex select-none gap-1 items-center">
         <input
           ref={inputRef}
-          className="text-xs h-5 p-0 m-0 text-end border-none"
+          className="m-0 h-5 border-none p-0 text-right text-xs"
           onChange={({ target }) => setDraftValue(target.value)}
           onBlur={commitValue}
           onKeyDown={({ key }) => {

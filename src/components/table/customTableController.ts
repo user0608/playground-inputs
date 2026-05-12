@@ -1,4 +1,4 @@
-import { useRef, type MutableRefObject } from "react";
+import { useRef } from "react";
 
 type SelectRowFn<T> = (row: T | T[]) => void;
 type SelectedRowsFn<T> = () => T[];
@@ -48,74 +48,6 @@ export type CustomTableControllerInternal<T> = {
   register: (props: RegisterProps<T>) => void;
 } & CustomTableController<T>;
 
-const createSelectionController = <TData>(refs: {
-  selectRowFnRef: MutableRefObject<SelectRowFn<TData> | undefined>;
-  cleanSelectionFnRef: MutableRefObject<(() => void) | undefined>;
-  getSelectedRowsFnRef: MutableRefObject<SelectedRowsFn<TData> | undefined>;
-}): SelectionController<TData> => {
-  const appendSelectRows = (rows: TData | TData[]) => {
-    if (refs.selectRowFnRef.current == null) return;
-    refs.selectRowFnRef.current(rows);
-  };
-
-  const replaceSelection = (rows: TData | TData[]) => {
-    if (refs.cleanSelectionFnRef.current == null) return;
-    refs.cleanSelectionFnRef.current();
-    setTimeout(() => appendSelectRows(rows), 2);
-  };
-
-  const cleanSelection = () => {
-    if (refs.cleanSelectionFnRef.current == null) return;
-    refs.cleanSelectionFnRef.current();
-  };
-
-  const getSelectedRows = (): TData[] => {
-    if (refs.getSelectedRowsFnRef.current == null) return [];
-    return refs.getSelectedRowsFnRef.current();
-  };
-
-  return {
-    appendSelectRows,
-    replaceSelection,
-    cleanSelection,
-    getSelectedRows,
-  };
-};
-
-const createRowController = <TData>(refs: {
-  selectRowFnRef: MutableRefObject<((row: TData) => void) | undefined>;
-  cleanSelectionFnRef: MutableRefObject<(() => void) | undefined>;
-  getSelectedRowFnRef: MutableRefObject<(() => TData | undefined) | undefined>;
-}): RowController<TData> => {
-  const selectRow = (row: TData) => {
-    if (refs.selectRowFnRef.current == null) return;
-    refs.selectRowFnRef.current(row);
-  };
-
-  const replaceSelection = (row: TData) => {
-    if (refs.cleanSelectionFnRef.current == null) return;
-    refs.cleanSelectionFnRef.current();
-    setTimeout(() => selectRow(row), 2);
-  };
-
-  const cleanSelection = () => {
-    if (refs.cleanSelectionFnRef.current == null) return;
-    refs.cleanSelectionFnRef.current();
-  };
-
-  const getSelectedRow = (): TData | undefined => {
-    if (refs.getSelectedRowFnRef.current == null) return undefined;
-    return refs.getSelectedRowFnRef.current();
-  };
-
-  return {
-    selectRow,
-    replaceSelection,
-    cleanSelection,
-    getSelectedRow,
-  };
-};
-
 export const useCustomTableController = <TData>(props?: {
   selection?: {
     onChange?: (rows: TData[]) => void;
@@ -124,40 +56,49 @@ export const useCustomTableController = <TData>(props?: {
     onChange?: (row?: TData) => void;
   };
 }): CustomTableController<TData> => {
-  const selection_selectRowFnRef = useRef<SelectRowFn<TData> | undefined>(undefined);
-  const selection_cleanSelectionFnRef = useRef<(() => void) | undefined>(undefined);
-  const selection_getSelectedRowsFnRef = useRef<SelectedRowsFn<TData> | undefined>(undefined);
+  const selectionSelectRowFnRef = useRef<SelectRowFn<TData> | undefined>(undefined);
+  const selectionCleanSelectionFnRef = useRef<(() => void) | undefined>(undefined);
+  const selectionGetSelectedRowsFnRef = useRef<SelectedRowsFn<TData> | undefined>(undefined);
 
-  const row_selectRowFnRef = useRef<((row: TData) => void) | undefined>(undefined);
-  const row_cleanSelectionFnRef = useRef<(() => void) | undefined>(undefined);
-  const row_getSelectedRowFnRef = useRef<(() => TData | undefined) | undefined>(undefined);
+  const rowSelectRowFnRef = useRef<((row: TData) => void) | undefined>(undefined);
+  const rowCleanSelectionFnRef = useRef<(() => void) | undefined>(undefined);
+  const rowGetSelectedRowFnRef = useRef<(() => TData | undefined) | undefined>(undefined);
 
   const changeRowsSelection = (rows: TData[]) => props?.selection?.onChange?.(rows);
   const changeRowSelection = (row?: TData) => props?.row?.onChange?.(row);
 
-  const selection = createSelectionController({
-    selectRowFnRef: selection_selectRowFnRef,
-    cleanSelectionFnRef: selection_cleanSelectionFnRef,
-    getSelectedRowsFnRef: selection_getSelectedRowsFnRef,
-  });
+  // Define controllers inline to avoid passing refs through function arguments during render.
+  const selection: SelectionController<TData> = {
+    appendSelectRows: (rows) => selectionSelectRowFnRef.current?.(rows),
+    replaceSelection: (rows) => {
+      selectionCleanSelectionFnRef.current?.();
+      setTimeout(() => selectionSelectRowFnRef.current?.(rows), 2);
+    },
+    cleanSelection: () => selectionCleanSelectionFnRef.current?.(),
+    getSelectedRows: () => selectionGetSelectedRowsFnRef.current?.() ?? [],
+  };
 
-  const row = createRowController({
-    selectRowFnRef: row_selectRowFnRef,
-    cleanSelectionFnRef: row_cleanSelectionFnRef,
-    getSelectedRowFnRef: row_getSelectedRowFnRef,
-  });
+  const row: RowController<TData> = {
+    selectRow: (rowValue) => rowSelectRowFnRef.current?.(rowValue),
+    replaceSelection: (rowValue) => {
+      rowCleanSelectionFnRef.current?.();
+      setTimeout(() => rowSelectRowFnRef.current?.(rowValue), 2);
+    },
+    cleanSelection: () => rowCleanSelectionFnRef.current?.(),
+    getSelectedRow: () => rowGetSelectedRowFnRef.current?.(),
+  };
 
   const register = (registerProps: RegisterProps<TData>) => {
     if (registerProps.selection != null) {
-      selection_selectRowFnRef.current = registerProps.selection.selectRowFn;
-      selection_cleanSelectionFnRef.current = registerProps.selection.cleanSelectionFn;
-      selection_getSelectedRowsFnRef.current = registerProps.selection.getSelectedRowsFn;
+      selectionSelectRowFnRef.current = registerProps.selection.selectRowFn;
+      selectionCleanSelectionFnRef.current = registerProps.selection.cleanSelectionFn;
+      selectionGetSelectedRowsFnRef.current = registerProps.selection.getSelectedRowsFn;
     }
 
     if (registerProps.row != null) {
-      row_selectRowFnRef.current = registerProps.row.selectRowFn;
-      row_cleanSelectionFnRef.current = registerProps.row.cleanSelectionFn;
-      row_getSelectedRowFnRef.current = registerProps.row.getSelectedRowFn;
+      rowSelectRowFnRef.current = registerProps.row.selectRowFn;
+      rowCleanSelectionFnRef.current = registerProps.row.cleanSelectionFn;
+      rowGetSelectedRowFnRef.current = registerProps.row.getSelectedRowFn;
     }
   };
 
